@@ -1,0 +1,16 @@
+{
+  "name": "edgeguard-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EdgeGuard MCP Server: Zero-upstream-cost deterministic security & commerce compliance MCP tools on Cloudflare Workers with x402 Base USDC micropayments and Polar.sh API key billing.",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "test": "node --test tests/mcp-and-billing.test.ts tests/tools-deterministic.test.ts",
+    "verify": "node scripts/verify.ts",
+    "dev": "wrangler dev --port 8787",
+    "deploy": "wrangler deploy"
+  }
+}

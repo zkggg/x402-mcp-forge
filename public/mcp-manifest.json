@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.0",
+  "name": "edgeguard-mcp",
+  "displayName": "EdgeGuard MCP Server",
+  "version": "1.0.0",
+  "description": "Zero-retention deterministic PII/secret scrubbing, 22-rule Google Merchant Center & JSON-LD compliance auditing, and Trail of Bits guided Solidity static security preflight over MCP Streamable HTTP.",
+  "protocolVersion": "2025-03-26",
+  "transport": {
+    "type": "streamable-http",
+    "path": "/mcp"
+  },
+  "billing": {
+    "x402": {
+      "supported": true,
+      "scheme": "exact",
+      "network": "base",
+      "chainId": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "assetSymbol": "USDC",
+      "decimals": 6,
+      "acceptedHeaders": ["PAYMENT-SIGNATURE", "X-PAYMENT"],
+      "responseHeaders": ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "X-PAYMENT-RESPONSE"]
+    },
+    "subscription": {
+      "provider": "Polar.sh",
+      "planUsdMonthly": "19.00",
+      "acceptedHeaders": ["Authorization: Bearer <PRO_API_KEY>", "X-API-Key: <PRO_API_KEY>"]
+    }
+  },
+  "tools": [
+    {
+      "name": "server_capabilities",
+      "tier": "free",
+      "priceUsd": "0.000000",
+      "description": "Discover supported MCP capabilities, rate limits, x402 Base USDC parameters, and Pro subscription headers."
+    },
+    {
+      "name": "estimate_tool_cost",
+      "tier": "free",
+      "priceUsd": "0.000000",
+      "description": "Quote exact atomic USDC and USD cost for any tool invocation based on payload preview."
+    },
+    {
+      "name": "scrub_pii_secrets",
+      "tier": "paid",
+      "priceUsdRange": "0.001000-0.005000",
+      "description": "Deterministic PII/credential redaction with corporate alias resolution and lossless placeholder re-hydration."
+    },
+    {
+      "name": "audit_commerce_compliance",
+      "tier": "paid",
+      "priceUsdRange": "0.005000-0.010000",
+      "description": "22-rule static Google Merchant Center, Shopify catalog, policy contradiction, and Product JSON-LD auditor."
+    },
+    {
+      "name": "preflight_solidity_audit",
+      "tier": "paid",
+      "priceUsdRange": "0.008000-0.015000",
+      "description": "Comment-aware Solidity static security scanner with Trail of Bits vulnerability patterns and fp-check guards."
+    }
+  ]
+}

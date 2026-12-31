@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local `npx wrangler dev` testing (ignored by git)
+# NEVER commit real private keys or production secrets into version control.
+
+X402_PAYTO_ADDRESS=0x000000000000000000000000000000000000dEaD
+X402_FACILITATOR_MODE=mock
+X402_FACILITATOR_URL=https://x402.org/facilitator
+# Example SHA-256 hex digest of placeholder test key "eg_test_local_dev_only"
+PRO_API_KEY_HASH=7e38d16667c4eb576d1602a8f7b0a1b1905742921e0a34189d81177d4fb110c7
+VAULT_SECRET=local-dev-only-ephemeral-vault-secret-change-in-prod

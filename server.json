@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.zkggg/edgeguard-mcp",
+  "title": "EdgeGuard MCP",
+  "description": "Deterministic PII scrubbing, 22-rule GMC/Shopify JSON-LD audit, and Solidity static preflight.",
+  "version": "1.0.0",
+  "websiteUrl": "https://edgeguard-mcp.zkg699513.workers.dev",
+  "repository": {
+    "url": "https://github.com/zkggg/x402-mcp-forge",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://edgeguard-mcp.zkg699513.workers.dev/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional Polar.sh Pro API key (Bearer <PRO_API_KEY>) to bypass x402 Base USDC per-call payment.",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

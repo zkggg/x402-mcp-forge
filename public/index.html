@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EdgeGuard MCP Server — Deterministic Security &amp; Commerce Compliance over MCP + x402</title>
+  <meta name="description" content="Zero-retention deterministic PII/secret scrubbing, 22-rule Google Merchant Center &amp; JSON-LD static auditing, and Solidity security preflight over MCP Streamable HTTP (2025-03-26) with x402 Base USDC micropayments." />
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #11151a;
+      --surface-alt: #161b22;
+      --border: #242c37;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --amber: #d29922;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 28px;
+      margin-bottom: 36px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(88, 166, 255, 0.1);
+      border: 1px solid rgba(88, 166, 255, 0.28);
+      padding: 3px 10px;
+      border-radius: 4px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 30px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      margin: 0 0 10px;
+    }
+    .subtitle {
+      color: var(--muted);
+      max-width: 780px;
+      margin: 0 0 20px;
+      font-size: 16px;
+    }
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 24px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .meta-bar span strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    h2 {
+      font-size: 19px;
+      font-weight: 600;
+      margin: 38px 0 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 20px 0 8px;
+    }
+    p { margin: 0 0 14px; }
+    code {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin: 10px 0 18px;
+    }
+    pre code {
+      background: none;
+      border: 0;
+      padding: 0;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 18px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .badge-free {
+      color: var(--green);
+      border-color: rgba(63, 185, 80, 0.35);
+      background: rgba(63, 185, 80, 0.08);
+    }
+    .badge-paid {
+      color: var(--amber);
+      border-color: rgba(210, 153, 34, 0.35);
+      background: rgba(210, 153, 34, 0.08);
+    }
+    .card p {
+      color: var(--muted);
+      font-size: 13.5px;
+      margin-bottom: 10px;
+    }
+    .card ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .card li { margin-bottom: 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 22px;
+      font-size: 13.5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 600;
+      color: var(--text);
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    td.mono { font-family: var(--mono); font-size: 12.5px; }
+    .config-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+      gap: 18px;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 5px 11px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .probe-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    footer {
+      margin-top: 52px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    @media (max-width: 600px) {
+      .config-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">MCP Streamable HTTP 2025-03-26 | x402 Base USDC | Polar.sh Pro Key</div>
+      <h1>EdgeGuard MCP Server</h1>
+      <p class="subtitle">
+        Deterministic, stateless security and e-commerce compliance tools running inside Cloudflare Workers V8 isolates.
+        Zero external LLM forwarding, zero server-side payload storage, sub-20ms deterministic execution.
+      </p>
+      <div class="meta-bar">
+        <span>Endpoint: <strong id="live-endpoint">/mcp</strong></span>
+        <span>Manifest: <strong><a href="/.well-known/mcp.json">/.well-known/mcp.json</a></strong></span>
+        <span>Settlement Asset: <strong>Base Mainnet USDC (0x833589...A02913)</strong></span>
+        <span>Version: <strong>1.0.0</strong></span>
+      </div>
+    </header>
+
+    <section>
+      <h2>Tool Catalog</h2>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">scrub_pii_secrets</span>
+            <span class="badge badge-paid">$0.001 - $0.005 USDC</span>
+          </div>
+          <p>Deterministic PII and secret redaction with lossless placeholder re-hydration.</p>
+          <ul>
+            <li>PEM private keys, DB URIs, JWTs, OpenAI/Anthropic/AWS/GitHub/Stripe tokens</li>
+            <li>Checksum-verified Luhn payment cards, Mod-97 IBANs, US SSNs, GB 11643 IDs</li>
+            <li>Custom confidential glossary with corporate short-name alias binding</li>
+            <li>Stateless AES-256-GCM <code>vaultToken</code> or inline <code>vaultState</code> restoration</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">audit_commerce_compliance</span>
+            <span class="badge badge-paid">$0.005 - $0.010 USDC</span>
+          </div>
+          <p>22-rule static Google Merchant Center (GMC), Shopify, and JSON-LD compliance auditor.</p>
+          <ul>
+            <li><code>schema.org/Product</code> JSON-LD vs. visible HTML price and currency parity</li>
+            <li>Shopify <code>/products.json</code> sweep for $0 variants and &gt;=50% inflated markdowns</li>
+            <li>Footer physical street address, branded domain email, and phone/hours checks</li>
+            <li>Shipping cutoff/handling, refund restocking clauses, and cross-page day conflicts</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">preflight_solidity_audit</span>
+            <span class="badge badge-paid">$0.008 - $0.015 USDC</span>
+          </div>
+          <p>Comment-aware Solidity static security scanner guided by Trail of Bits rules and fp-check guards.</p>
+          <ul>
+            <li>CEI reentrancy detection with <code>nonReentrant</code> modifier awareness (<code>TOB-SOL-001</code>)</li>
+            <li>Unchecked low-level call/send return values (<code>TOB-SOL-002</code>) and <code>tx.origin</code> auth</li>
+            <li>Arbitrary <code>delegatecall</code>, divide-before-multiply truncation, zero-slippage DEX swaps</li>
+            <li>Non-standard ERC20 raw calls without <code>SafeERC20</code> and risky <code>unchecked</code> math</li>
+          </ul>
+        </div>
+      </div>
+
+      <p style="margin-top: 14px; color: var(--muted); font-size: 13.5px;">
+        Free Discovery Tools: <code>server_capabilities</code> ($0.00) and <code>estimate_tool_cost</code> ($0.00) are always unauthenticated so MCP clients and autonomous agents can inspect capabilities and quote exact atomic USDC prices prior to execution.
+      </p>
+    </section>
+
+    <section>
+      <h2>x402 Base USDC &amp; Polar.sh Pro Pricing Schedule</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Tool</th>
+            <th>Tier Condition</th>
+            <th>Per-Call Price (USD)</th>
+            <th>Base USDC Atomic (6 dec)</th>
+            <th>Pro API Key ($19/mo)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">server_capabilities</td>
+            <td>All calls</td>
+            <td class="mono">$0.000000</td>
+            <td class="mono">0</td>
+            <td>Included</td>
+          </tr>
+          <tr>
+            <td class="mono">estimate_tool_cost</td>
+            <td>All calls</td>
+            <td class="mono">$0.000000</td>
+            <td class="mono">0</td>
+            <td>Included</td>
+          </tr>
+          <tr>
+            <td class="mono">scrub_pii_secrets</td>
+            <td><code>mode = "rehydrate"</code></td>
+            <td class="mono">$0.001000</td>
+            <td class="mono">1000</td>
+            <td>Bypassed (0 USDC)</td>
+          </tr>
+          <tr>
+            <td class="mono">scrub_pii_secrets</td>
+            <td><code>mode = "scrub"</code>, &lt;= 8,000 chars</td>
+            <td class="mono">$0.002000</td>
+            <td class="mono">2000</td>
+            <td>Bypassed (0 USDC)</td>
+          </tr>
+          <tr>
+            <td class="mono">scrub_pii_secrets</td>
+            <td><code>mode = "scrub"</code>, 8,001 - 200,000 chars</td>
+            <td class="mono">$0.005000</td>
+            <td class="mono">5000</td>
+            <td>Bypassed (0 USDC)</td>
+          </tr>
+          <tr>
+            <td class="mono">audit_commerce_compliance</td>
+            <td>Single HTML + JSON-LD payload</td>
+            <td class="mono">$0.005000</td>
+            <td class="mono">5000</td>
+            <td>Bypassed (0 USDC)</td>
+          </tr>
+          <tr>
+            <td class="mono">audit_commerce_compliance</td>
+            <td>Multi-page bundle (<code>policyPages</code> or <code>productsJson</code>)</td>
+            <td class="mono">$0.010000</td>
+            <td class="mono">10000</td>
+            <td>Bypassed (0 USDC)</td>
+          </tr>
+          <tr>
+            <td class="mono">preflight_solidity_audit</td>
+            <td>Standard contract (&lt;= 400 lines)</td>
+            <td class="mono">$0.008000</td>
+            <td class="mono">8000</td>
+            <td>Bypassed (0 USDC)</td>
+          </tr>
+          <tr>
+            <td class="mono">preflight_solidity_audit</td>
+            <td>Complex module (401 - 4,000 lines)</td>
+            <td class="mono">$0.015000</td>
+            <td class="mono">15000</td>
+            <td>Bypassed (0 USDC)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Client Configuration (Claude Desktop, Claude Code, Cursor)</h2>
+      <div class="config-grid">
+        <div>
+          <div class="code-header">
+            <h3>Cursor / Claude Code (Polar.sh Pro API Key)</h3>
+            <button class="btn" type="button" data-copy="cfg-cursor">Copy JSON</button>
+          </div>
+          <pre><code id="cfg-cursor">{
+  "mcpServers": {
+    "edgeguard": {
+      "type": "http",
+      "url": "MCP_ENDPOINT_PLACEHOLDER",
+      "headers": {
+        "Authorization": "Bearer YOUR_POLAR_PRO_API_KEY"
+      }
+    }
+  }
+}</code></pre>
+        </div>
+
+        <div>
+          <div class="code-header">
+            <h3>Claude Desktop (via mcp-remote HTTP Bridge)</h3>
+            <button class="btn" type="button" data-copy="cfg-claude">Copy JSON</button>
+          </div>
+          <pre><code id="cfg-claude">{
+  "mcpServers": {
+    "edgeguard": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "MCP_ENDPOINT_PLACEHOLDER",
+        "--header",
+        "Authorization: Bearer YOUR_POLAR_PRO_API_KEY"
+      ]
+    }
+  }
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="code-header">
+        <h3>Autonomous x402 Payment Handshake (No Account or API Key Required)</h3>
+        <button class="btn" type="button" data-copy="cfg-x402">Copy cURL</button>
+      </div>
+      <pre><code id="cfg-x402"># Step 1: Call paid tool without credentials -> receives HTTP 402 + PAYMENT-REQUIRED header
+curl -i -X POST MCP_ENDPOINT_PLACEHOLDER \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"scrub_pii_secrets","arguments":{"text":"Key sk-live-1234567890abcdefghij"}}}'
+
+# Step 2: Sign EIP-3009 USDC authorization for accepts[0].maxAmountRequired on Base (eip155:8453)
+# and retry with PAYMENT-SIGNATURE (x402 v2) or X-PAYMENT (x402 v1) header:
+curl -i -X POST MCP_ENDPOINT_PLACEHOLDER \
+  -H "Content-Type: application/json" \
+  -H "PAYMENT-SIGNATURE: BASE64_SIGNED_EIP3009_PAYLOAD" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"scrub_pii_secrets","arguments":{"text":"Key sk-live-1234567890abcdefghij"}}}'</code></pre>
+    </section>
+
+    <section>
+      <h2>Live Endpoint Verification Console</h2>
+      <p style="color: var(--muted); font-size: 13.5px;">
+        Execute a live JSON-RPC 2.0 request against this Worker instance to inspect tool schemas, cost quotes, or HTTP 402 x402 challenge headers.
+      </p>
+      <div class="probe-bar">
+        <button class="btn" type="button" id="btn-probe-list">POST tools/list (Free)</button>
+        <button class="btn" type="button" id="btn-probe-quote">POST estimate_tool_cost (Free)</button>
+        <button class="btn" type="button" id="btn-probe-402">POST scrub_pii_secrets (Inspect HTTP 402)</button>
+      </div>
+      <pre><code id="probe-output">Click any request button above to query /mcp.</code></pre>
+    </section>
+
+    <footer>
+      <span>EdgeGuard MCP Server v1.0.0 — Pure TypeScript / Cloudflare Workers</span>
+      <span>Protocols: <a href="https://modelcontextprotocol.io/specification/2025-03-26/basic/transports">MCP 2025-03-26</a> | <a href="https://x402.org">x402 Payment Standard</a></span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var endpoint = window.location.origin + '/mcp';
+      var liveEl = document.getElementById('live-endpoint');
+      if (liveEl) liveEl.textContent = endpoint;
+
+      ['cfg-cursor', 'cfg-claude', 'cfg-x402'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.textContent = el.textContent.replace(/MCP_ENDPOINT_PLACEHOLDER/g, endpoint);
+        }
+      });
+
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-copy');
+          var codeEl = document.getElementById(targetId);
+          if (!codeEl || !navigator.clipboard) return;
+          navigator.clipboard.writeText(codeEl.textContent).then(function () {
+            var prev = btn.textContent;
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = prev; }, 1400);
+          });
+        });
+      });
+
+      var outEl = document.getElementById('probe-output');
+      function runProbe(payload) {
+        if (!outEl) return;
+        outEl.textContent = 'Sending POST ' + endpoint + ' ...';
+        fetch('/mcp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json, text/event-stream'
+          },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          var paymentReq = res.headers.get('payment-required');
+          return res.json().then(function (body) {
+            var headerNote = 'HTTP ' + res.status;
+            if (paymentReq) {
+              headerNote += '\nPAYMENT-REQUIRED (Base64): ' + paymentReq.slice(0, 88) + '...';
+            }
+            outEl.textContent = headerNote + '\n\n' + JSON.stringify(body, null, 2);
+          });
+        }).catch(function (err) {
+          outEl.textContent = 'Request error: ' + String(err);
+        });
+      }
+
+      var bList = document.getElementById('btn-probe-list');
+      if (bList) bList.addEventListener('click', function () {
+        runProbe({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
+      });
+
+      var bQuote = document.getElementById('btn-probe-quote');
+      if (bQuote) bQuote.addEventListener('click', function () {
+        runProbe({
+          jsonrpc: '2.0',
+          id: 2,
+          method: 'tools/call',
+          params: {
+            name: 'estimate_tool_cost',
+            arguments: { toolName: 'preflight_solidity_audit', argumentsPreview: { lineCount: 240 } }
+          }
+        });
+      });
+
+      var b402 = document.getElementById('btn-probe-402');
+      if (b402) b402.addEventListener('click', function () {
+        runProbe({
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'tools/call',
+          params: {
+            name: 'scrub_pii_secrets',
+            arguments: { text: 'Contact alice@example.com with token ghp_1234567890abcdefghijklmnop' }
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

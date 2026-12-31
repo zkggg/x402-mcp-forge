@@ -1,0 +1,12 @@
+{
+  "$schema": "https://glama.ai/mcp/schemas/server.json",
+  "maintainers": [
+    "zkggg"
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://edgeguard-mcp.zkg699513.workers.dev/mcp"
+    }
+  ]
+}

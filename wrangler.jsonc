@@ -17,7 +17,7 @@
   },
   "vars": {
     "SERVER_NAME": "edgeguard-mcp",
-    "SERVER_VERSION": "1.1.0",
+    "SERVER_VERSION": "1.1.1",
     "X402_NETWORK": "base",
     "X402_CHAIN_ID": "eip155:8453",
     // Official public Circle USDC token contract on Base Mainnet (not a personal wallet)

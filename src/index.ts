@@ -3,6 +3,7 @@
  *
  * Zero-dependency pure TypeScript/ESM Worker serving:
  *   - `POST /mcp` (and `/v1/mcp`)                  : MCP Streamable HTTP (`2025-03-26`) + x402 Base USDC + Polar.sh API Key
+ *   - `GET /openapi.json`                          : OpenAPI 3.1.0 discovery contract (`x402scan` / `@agentcash/discovery`)
  *   - `POST|GET /api/v1/scrub`                     : Direct REST x402 Bazaar endpoint (`scrub_pii_secrets`, $0.002 USDC)
  *   - `POST|GET /api/v1/audit-commerce`            : Direct REST x402 Bazaar endpoint (`audit_commerce_compliance`, $0.005 USDC)
  *   - `POST|GET /api/v1/audit-solidity`            : Direct REST x402 Bazaar endpoint (`preflight_solidity_audit`, $0.005 USDC)
@@ -17,7 +18,11 @@ import {
   buildCorsHeaders,
   handleMcpHttpRequest,
 } from './mcp/router.ts';
-import { handleRestX402Request, matchRestX402Endpoint } from './rest/router.ts';
+import {
+  handleOpenApiRequest,
+  handleRestX402Request,
+  matchRestX402Endpoint,
+} from './rest/router.ts';
 import { ALL_MCP_TOOLS } from './tools/registry.ts';
 import {
   REST_X402_ENDPOINTS,
@@ -32,10 +37,11 @@ export function buildDynamicManifest(requestUrl: string, env: Env): Record<strin
     schemaVersion: '1.1',
     name: env.SERVER_NAME || 'edgeguard-mcp',
     displayName: 'EdgeGuard MCP Server',
-    version: env.SERVER_VERSION || '1.1.0',
+    version: env.SERVER_VERSION || '1.1.1',
     description:
       'Deterministic zero-retention PII/secret scrubbing, 22-rule Google Merchant Center & JSON-LD compliance auditing, and Trail of Bits guided Solidity static security preflight over MCP Streamable HTTP and direct REST x402 endpoints.',
     protocolVersion: '2025-03-26',
+    openApiEndpoint: `${origin}/openapi.json`,
     transport: {
       type: 'streamable-http',
       endpoint: `${origin}/mcp`,
@@ -54,6 +60,7 @@ export function buildDynamicManifest(requestUrl: string, env: Env): Record<strin
         supported: true,
         versions: [1, 2],
         bazaarDiscoveryExtension: true,
+        openApiDiscoveryEndpoint: `${origin}/openapi.json`,
         scheme: 'exact',
         network: net.network,
         chainId: net.chainId,
@@ -92,6 +99,10 @@ export function createEdgeGuardWorker(deps?: McpRouterDependencies) {
         return handleMcpHttpRequest(request, env, deps);
       }
 
+      if (pathname === '/openapi.json') {
+        return handleOpenApiRequest(request, env);
+      }
+
       const restEndpointSpec = matchRestX402Endpoint(pathname);
       if (restEndpointSpec) {
         return handleRestX402Request(request, restEndpointSpec, env, deps);
@@ -102,8 +113,9 @@ export function createEdgeGuardWorker(deps?: McpRouterDependencies) {
           JSON.stringify({
             status: 'ok',
             service: env.SERVER_NAME || 'edgeguard-mcp',
-            version: env.SERVER_VERSION || '1.1.0',
+            version: env.SERVER_VERSION || '1.1.1',
             mcpEndpoint: `${url.origin}/mcp`,
+            openApiEndpoint: `${url.origin}/openapi.json`,
             restEndpoints: REST_X402_ENDPOINTS.map((ep) => `${url.origin}${ep.path}`),
             protocolVersion: '2025-03-26',
           }),
@@ -151,6 +163,7 @@ export function createEdgeGuardWorker(deps?: McpRouterDependencies) {
         JSON.stringify({
           error: 'Not Found',
           mcpEndpoint: `${url.origin}/mcp`,
+          openApiEndpoint: `${url.origin}/openapi.json`,
           restEndpoints: REST_X402_ENDPOINTS.map((ep) => `${url.origin}${ep.path}`),
           manifestEndpoint: `${url.origin}/.well-known/mcp.json`,
           healthEndpoint: `${url.origin}/health`,

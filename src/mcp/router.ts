@@ -427,7 +427,7 @@ async function dispatchSingleJsonRpc(
           },
           serverInfo: {
             name: env.SERVER_NAME || 'edgeguard-mcp',
-            version: env.SERVER_VERSION || '1.1.0',
+            version: env.SERVER_VERSION || '1.1.1',
           },
           instructions:
             'EdgeGuard MCP provides 2 free discovery tools (server_capabilities, estimate_tool_cost) and 3 deterministic security/compliance tools payable per call via x402 Base USDC or bypassed via Polar.sh Pro API Key.',

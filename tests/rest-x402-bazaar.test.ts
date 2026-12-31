@@ -1,5 +1,5 @@
 /**
- * EdgeGuard MCP Server v1.1.0 — Direct REST x402 Bazaar Endpoint Tests (`tests/rest-x402-bazaar.test.ts`)
+ * EdgeGuard MCP Server v1.1.1 — Direct REST x402 Bazaar & x402scan OpenAPI 3.1 Tests (`tests/rest-x402-bazaar.test.ts`)
  *
  * Covers:
  *   1. Unauthenticated `GET` and empty-body `POST` 402 preflight probes on `/api/v1/scrub` ($0.002),
@@ -63,7 +63,7 @@ async function makeTestEnv(overrides?: Partial<Env>): Promise<Env> {
   const proKeyHash = await sha256Hex(TEST_PRO_KEY);
   return {
     SERVER_NAME: 'edgeguard-mcp',
-    SERVER_VERSION: '1.1.0',
+    SERVER_VERSION: '1.1.1',
     X402_NETWORK: 'base',
     X402_CHAIN_ID: 'eip155:8453',
     X402_USDC_CONTRACT: BASE_USDC,
@@ -149,20 +149,27 @@ test('Unauthenticated GET and empty-body POST probes on all 3 REST endpoints sat
   });
   const env = await makeTestEnv();
 
-  // Verify /health and /.well-known/mcp.json advertise v1.1.0 and all 3 REST endpoints
+  // Verify /health and /.well-known/mcp.json advertise v1.1.1, /openapi.json, and all 3 REST endpoints
   const healthRes = await worker.fetch(new Request(`${TEST_ORIGIN}/health`), env);
   assert.equal(healthRes.status, 200);
-  const healthJson = (await healthRes.json()) as { version: string; restEndpoints: string[] };
-  assert.equal(healthJson.version, '1.1.0');
+  const healthJson = (await healthRes.json()) as {
+    version: string;
+    openApiEndpoint: string;
+    restEndpoints: string[];
+  };
+  assert.equal(healthJson.version, '1.1.1');
+  assert.equal(healthJson.openApiEndpoint, `${TEST_ORIGIN}/openapi.json`);
   assert.equal(healthJson.restEndpoints.length, 3);
 
   const manifestRes = await worker.fetch(new Request(`${TEST_ORIGIN}/.well-known/mcp.json`), env);
   assert.equal(manifestRes.status, 200);
   const manifestJson = (await manifestRes.json()) as {
     version: string;
+    openApiEndpoint: string;
     restEndpoints: Array<{ path: string; atomicAmountUsdc: string }>;
   };
-  assert.equal(manifestJson.version, '1.1.0');
+  assert.equal(manifestJson.version, '1.1.1');
+  assert.equal(manifestJson.openApiEndpoint, `${TEST_ORIGIN}/openapi.json`);
   assert.deepEqual(
     manifestJson.restEndpoints.map((r) => [r.path, r.atomicAmountUsdc]),
     [
@@ -733,4 +740,151 @@ test('Parameter validation on all 3 REST endpoints returns HTTP 400 WITHOUT sett
     unconfiguredEnv
   );
   assert.equal(misconfigRes.status, 503);
+});
+
+test('GET /openapi.json satisfies x402scan OpenAPI 3.1 discovery spec, schema parity, and runtime 402 atomic USDC alignment', async () => {
+  const worker = createEdgeGuardWorker({
+    rateLimiter: new SlidingWindowRateLimiter(),
+    replayGuard: new PaymentReplayGuard(),
+  });
+  const env = await makeTestEnv();
+  const openApiUrl = `${TEST_ORIGIN}/openapi.json`;
+
+  // 1. CORS preflight, HEAD, and unsupported method guards on /openapi.json
+  const optRes = await worker.fetch(new Request(openApiUrl, { method: 'OPTIONS' }), env);
+  assert.equal(optRes.status, 204);
+  assert.equal(optRes.headers.get('access-control-allow-origin'), '*');
+
+  const headRes = await worker.fetch(new Request(openApiUrl, { method: 'HEAD' }), env);
+  assert.equal(headRes.status, 200);
+  assert.equal(await headRes.text(), '');
+
+  const postOpenApiRes = await worker.fetch(new Request(openApiUrl, { method: 'POST' }), env);
+  assert.equal(postOpenApiRes.status, 405);
+  assert.match(postOpenApiRes.headers.get('allow') || '', /GET/);
+
+  // 2. GET /openapi.json top-level OpenAPI 3.1.0 + x402scan discovery metadata
+  const res = await worker.fetch(new Request(openApiUrl, { method: 'GET' }), env);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') || '', /application\/json/);
+
+  const doc = (await res.json()) as {
+    openapi: string;
+    info: {
+      title: string;
+      version: string;
+      description: string;
+      'x-guidance': string;
+      contact: { name?: string; email: string; url?: string };
+    };
+    servers: Array<{ url: string }>;
+    paths: Record<
+      string,
+      {
+        post?: {
+          operationId: string;
+          summary: string;
+          security?: unknown[];
+          'x-payment-info': {
+            price: { mode: string; currency: string; amount: string };
+            protocols: Array<Record<string, unknown>>;
+          };
+          requestBody: {
+            required: boolean;
+            content: {
+              'application/json': {
+                schema: {
+                  type: string;
+                  required: string[];
+                  properties: Record<string, unknown>;
+                };
+                example?: Record<string, unknown>;
+              };
+            };
+          };
+          responses: Record<string, { description: string; content?: Record<string, unknown> }>;
+        };
+      }
+    >;
+  };
+
+  assert.equal(doc.openapi, '3.1.0');
+  assert.equal(doc.info.version, '1.1.1');
+  assert.ok(doc.info.title.length > 0);
+  assert.equal(typeof doc.info['x-guidance'], 'string');
+  assert.ok(doc.info['x-guidance'].length >= 80);
+  assert.ok(doc.info['x-guidance'].includes('/api/v1/scrub'));
+  assert.ok(doc.info['x-guidance'].includes('/api/v1/audit-commerce'));
+  assert.ok(doc.info['x-guidance'].includes('/api/v1/audit-solidity'));
+  assert.equal(doc.info.contact.email, 'zkg699513@gmail.com');
+  assert.equal(doc.servers[0].url, TEST_ORIGIN);
+
+  // 3. Verify all 3 paid POST routes, fixed USD x-payment-info, protocols:[{x402:{}}], schemas, and runtime 402 parity
+  const expectedOpenApiRoutes = [
+    {
+      path: '/api/v1/scrub',
+      usdAmount: '0.002',
+      atomicUsdc: '2000',
+      requiredProps: ['text'],
+    },
+    {
+      path: '/api/v1/audit-commerce',
+      usdAmount: '0.005',
+      atomicUsdc: '5000',
+      requiredProps: ['pageUrl', 'html'],
+    },
+    {
+      path: '/api/v1/audit-solidity',
+      usdAmount: '0.005',
+      atomicUsdc: '5000',
+      requiredProps: ['sourceCode'],
+    },
+  ] as const;
+
+  assert.deepEqual(Object.keys(doc.paths), expectedOpenApiRoutes.map((r) => r.path));
+
+  for (const expected of expectedOpenApiRoutes) {
+    const pathItem = doc.paths[expected.path];
+    assert.ok(pathItem && pathItem.post, `Missing POST operation for ${expected.path}`);
+    const op = pathItem.post!;
+
+    assert.deepEqual(op.security, []);
+    assert.deepEqual(op['x-payment-info'], {
+      price: {
+        mode: 'fixed',
+        currency: 'USD',
+        amount: expected.usdAmount,
+      },
+      protocols: [{ x402: {} }],
+    });
+
+    // Input requestBody application/json schema + required fields
+    assert.equal(op.requestBody.required, true);
+    const jsonMedia = op.requestBody.content['application/json'];
+    assert.ok(jsonMedia && jsonMedia.schema);
+    assert.equal(jsonMedia.schema.type, 'object');
+    assert.deepEqual(jsonMedia.schema.required, [...expected.requiredProps]);
+    for (const reqKey of expected.requiredProps) {
+      assert.ok(jsonMedia.schema.properties[reqKey], `Missing schema property ${reqKey}`);
+      assert.ok(jsonMedia.example && jsonMedia.example[reqKey] !== undefined);
+    }
+
+    // Output 200 schema and 402 Payment Required response
+    assert.ok(op.responses['200']?.content?.['application/json']);
+    assert.ok(op.responses['402'], `Missing 402 response on ${expected.path}`);
+    assert.equal(op.responses['402'].description, 'Payment Required');
+
+    // Cross-verify OpenAPI decimal USD against live runtime 402 atomic USDC challenge
+    const probeRes = await worker.fetch(
+      new Request(`${TEST_ORIGIN}${expected.path}`, { method: 'POST', body: '' }),
+      env
+    );
+    assert.equal(probeRes.status, 402);
+    const v2Challenge = decodeBase64Json<X402V2PaymentRequired>(
+      probeRes.headers.get('payment-required')!
+    );
+    assert.equal(v2Challenge.accepts[0].amount, expected.atomicUsdc);
+    const expectedAtomicFromUsd = String(Math.round(Number(op['x-payment-info'].price.amount) * 1_000_000));
+    assert.equal(v2Challenge.accepts[0].amount, expectedAtomicFromUsd);
+  }
 });

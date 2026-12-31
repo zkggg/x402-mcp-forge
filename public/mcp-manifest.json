@@ -2,9 +2,10 @@
   "schemaVersion": "1.1",
   "name": "edgeguard-mcp",
   "displayName": "EdgeGuard MCP Server",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Zero-retention deterministic PII/secret scrubbing, 22-rule Google Merchant Center & JSON-LD compliance auditing, and Trail of Bits guided Solidity static security preflight over MCP Streamable HTTP and direct REST x402 Bazaar endpoints.",
   "protocolVersion": "2025-03-26",
+  "openApiPath": "/openapi.json",
   "transport": {
     "type": "streamable-http",
     "path": "/mcp"

@@ -1,6 +1,6 @@
 {
   "name": "edgeguard-mcp",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "type": "module",
   "description": "EdgeGuard MCP Server: Zero-upstream-cost deterministic security & commerce compliance MCP and REST x402 Bazaar endpoints on Cloudflare Workers with Base USDC micropayments and Polar.sh API key billing.",

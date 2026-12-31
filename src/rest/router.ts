@@ -1,8 +1,10 @@
 /**
- * EdgeGuard MCP Server — Direct REST x402 Bazaar Router (`src/rest/router.ts`)
+ * EdgeGuard MCP Server — Direct REST x402 Bazaar & OpenAPI 3.1 Discovery Router (`src/rest/router.ts`)
  *
- * Exposes `POST` and `GET` endpoints for autonomous HTTP x402 buyers and
- * Coinbase CDP x402 Bazaar auto-validation (`POST https://api.cdp.coinbase.com/platform/v2/x402/validate`):
+ * Exposes `GET /openapi.json` (x402scan / @agentcash/discovery OpenAPI 3.1.0 contract) plus
+ * `POST` and `GET` endpoints for autonomous HTTP x402 buyers and Coinbase CDP x402 Bazaar
+ * auto-validation (`POST https://api.cdp.coinbase.com/platform/v2/x402/validate`):
+ *   - `GET /openapi.json`               -> OpenAPI 3.1.0 discovery document (`x-payment-info` + `x-guidance`)
  *   - `POST/GET /api/v1/scrub`          -> `scrub_pii_secrets` ($0.002 USDC)
  *   - `POST/GET /api/v1/audit-commerce` -> `audit_commerce_compliance` ($0.005 USDC)
  *   - `POST/GET /api/v1/audit-solidity` -> `preflight_solidity_audit` ($0.005 USDC)
@@ -35,6 +37,13 @@ import {
   validateToolCallBeforeBilling,
 } from '../tools/registry.ts';
 import { ToolParamsError } from '../tools/errors.ts';
+import {
+  OPENAPI_CONTACT_EMAIL,
+  buildOpenApiDocument,
+  formatAtomicUsdcToTrimmedUsd,
+} from './openapi.ts';
+
+export { OPENAPI_CONTACT_EMAIL, buildOpenApiDocument, formatAtomicUsdcToTrimmedUsd };
 
 const MAX_REST_BODY_BYTES = 524_288; // 512 KiB
 
@@ -151,6 +160,49 @@ export function parseRestQueryArgs(
 
 export function matchRestX402Endpoint(pathname: string): RestX402EndpointSpec | null {
   return resolveRestX402Endpoint(pathname);
+}
+
+export function handleOpenApiRequest(request: Request, env: Env): Response {
+  const originHeader = request.headers.get('origin');
+  const corsHeaders = buildCorsHeaders(originHeader);
+
+  const originCheck = validateOrigin(originHeader, env);
+  if (!originCheck.ok) {
+    return jsonResponse(
+      { error: 'Forbidden Origin', message: originCheck.reason || 'Forbidden Origin' },
+      403,
+      corsHeaders
+    );
+  }
+
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return jsonResponse(
+      {
+        error: 'Method Not Allowed',
+        message: 'Endpoint /openapi.json supports HTTP GET, HEAD, and OPTIONS.',
+      },
+      405,
+      {
+        ...corsHeaders,
+        Allow: 'GET, HEAD, OPTIONS',
+      }
+    );
+  }
+
+  const doc = buildOpenApiDocument(request.url, env);
+  const body = request.method === 'HEAD' ? null : JSON.stringify(doc, null, 2);
+  return new Response(body, {
+    status: 200,
+    headers: {
+      ...corsHeaders,
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=60',
+    },
+  });
 }
 
 export async function handleRestX402Request(

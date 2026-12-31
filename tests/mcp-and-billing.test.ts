@@ -25,7 +25,7 @@ async function makeTestEnv(overrides?: Partial<Env>): Promise<Env> {
   const proKeyHash = await sha256Hex(TEST_PRO_KEY);
   return {
     SERVER_NAME: 'edgeguard-mcp',
-    SERVER_VERSION: '1.1.0',
+    SERVER_VERSION: '1.1.1',
     X402_NETWORK: 'base',
     X402_CHAIN_ID: 'eip155:8453',
     X402_USDC_CONTRACT: BASE_USDC,
@@ -100,6 +100,8 @@ test('GET /health and /.well-known/mcp.json expose service readiness and manifes
   assert.equal(healthRes.status, 200);
   const health = (await healthRes.json()) as Record<string, unknown>;
   assert.equal(health.status, 'ok');
+  assert.equal(health.version, '1.1.1');
+  assert.equal(health.openApiEndpoint, ['https:', '//', 'mcp.example.com', '/openapi.json'].join(''));
   assert.equal(health.protocolVersion, '2025-03-26');
 
   const manifestRes = await worker.fetch(

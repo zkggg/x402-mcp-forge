@@ -93,9 +93,10 @@ export function runServerCapabilities(
   const output: Record<string, unknown> = {
     server: {
       name: env.SERVER_NAME || 'edgeguard-mcp',
-      version: env.SERVER_VERSION || '1.1.0',
+      version: env.SERVER_VERSION || '1.1.1',
       runtime: 'Cloudflare Workers (Zero-Dependency Pure ESM)',
       mcpProtocolVersion: '2025-03-26',
+      openApiPath: '/openapi.json',
       zeroUpstreamDataLeakGuarantee: true,
       zeroExternalLlmCalls: true,
     },

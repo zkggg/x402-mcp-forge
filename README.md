@@ -1,6 +1,6 @@
-# EdgeGuard MCP Server (`edgeguard-mcp` v1.1.0)
+# EdgeGuard MCP Server (`edgeguard-mcp` v1.1.1)
 
-Zero-dependency, pure TypeScript/ESM Model Context Protocol (MCP) and direct REST `x402` Bazaar server built for **Cloudflare Workers**. Provides deterministic privacy scrubbing, Google Merchant Center (GMC) / Shopify static compliance auditing, and Trail of Bits guided Solidity static security preflight over **MCP Streamable HTTP (`2025-03-26`)** and **Direct REST x402 Endpoints (`/api/v1/*`)** with **`x402` Base Mainnet USDC** per-call micropayments and **`Polar.sh` Pro API Key** subscription bypass.
+Zero-dependency, pure TypeScript/ESM Model Context Protocol (MCP) and direct REST `x402` Bazaar / `x402scan` server built for **Cloudflare Workers**. Provides deterministic privacy scrubbing, Google Merchant Center (GMC) / Shopify static compliance auditing, and Trail of Bits guided Solidity static security preflight over **MCP Streamable HTTP (`2025-03-26`)**, **OpenAPI 3.1 Discovery (`GET /openapi.json`)**, and **Direct REST x402 Endpoints (`/api/v1/*`)** with **`x402` Base Mainnet USDC** per-call micropayments and **`Polar.sh` Pro API Key** subscription bypass.
 
 ## Architecture, MCP Tools & Direct REST x402 Endpoints
 

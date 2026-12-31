@@ -4,9 +4,9 @@
  * Enforces:
  *   1. Zero runtime or dev npm dependencies in `package.json`
  *   2. Zero Node-only module imports or `Buffer`/`process` globals inside `src/**` (100% Cloudflare Workers Web Standards)
- *   3. Zero hardcoded secrets, PEM private keys, live API keys, or non-allowlisted personal EVM wallets
- *   4. Presence and non-empty integrity of all Stage 1 & Stage 2 deliverables
- *   5. Zero Emoji characters and zero hyperbolic marketing buzzwords in `public/index.html`
+ *   3. Zero hardcoded secrets, PEM private keys, live API keys, or non-allowlisted personal EVM wallets across all tracked files
+ *   4. Presence, non-empty integrity, and v1.1.0 version alignment across all Stage 1 & Stage 2 deliverables
+ *   5. Zero Emoji characters, zero hyperbolic marketing buzzwords, and REST x402 documentation presence in `public/index.html`
  */
 
 import fs from 'node:fs';
@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
+const EXPECTED_VERSION = '1.1.0';
 
 const failures: string[] = [];
 const passes: string[] = [];
@@ -50,11 +51,13 @@ const REQUIRED_FILES: Array<{ relPath: string; minBytes: number }> = [
   { relPath: 'AGENTS.md', minBytes: 500 },
   { relPath: 'docs/PLAN.md', minBytes: 5000 },
   { relPath: 'package.json', minBytes: 200 },
+  { relPath: 'server.json', minBytes: 400 },
   { relPath: 'tsconfig.json', minBytes: 150 },
   { relPath: 'wrangler.jsonc', minBytes: 400 },
   { relPath: '.dev.vars.example', minBytes: 100 },
   { relPath: 'src/index.ts', minBytes: 1000 },
   { relPath: 'src/mcp/router.ts', minBytes: 4000 },
+  { relPath: 'src/rest/router.ts', minBytes: 4000 },
   { relPath: 'src/x402/facilitator.ts', minBytes: 4000 },
   { relPath: 'src/x402/pricing.ts', minBytes: 2000 },
   { relPath: 'src/auth/apiKey.ts', minBytes: 1500 },
@@ -66,9 +69,11 @@ const REQUIRED_FILES: Array<{ relPath: string; minBytes: number }> = [
   { relPath: 'public/index.html', minBytes: 6000 },
   { relPath: 'public/mcp-manifest.json', minBytes: 800 },
   { relPath: 'deliverables/directory-listings.md', minBytes: 2500 },
+  { relPath: 'deliverables/LAUNCH_CHECKLIST.md', minBytes: 1000 },
   { relPath: 'DEPLOY_AND_MONETIZE.md', minBytes: 2500 },
   { relPath: 'README.md', minBytes: 800 },
   { relPath: 'tests/mcp-and-billing.test.ts', minBytes: 4000 },
+  { relPath: 'tests/rest-x402-bazaar.test.ts', minBytes: 4000 },
   { relPath: 'tests/tools-deterministic.test.ts', minBytes: 4000 },
 ];
 
@@ -92,19 +97,30 @@ recordCheck(
     : `Missing or undersized files: ${missingOrSmall.join(', ')}`
 );
 
-// 2. Zero-Dependency package.json Check
+// 2. Zero-Dependency package.json & v1.1.0 Version Parity Check
 const pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8')) as {
+  version?: string;
   type?: string;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
 };
+const serverJson = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'server.json'), 'utf8')) as {
+  version?: string;
+};
+const wranglerRaw = fs.readFileSync(path.join(ROOT_DIR, 'wrangler.jsonc'), 'utf8');
+const wranglerVersionOk = wranglerRaw.includes(`"SERVER_VERSION": "${EXPECTED_VERSION}"`);
 const depCount =
   Object.keys(pkgJson.dependencies || {}).length +
   Object.keys(pkgJson.devDependencies || {}).length;
+const versionAligned =
+  pkgJson.version === EXPECTED_VERSION &&
+  serverJson.version === EXPECTED_VERSION &&
+  wranglerVersionOk;
+
 recordCheck(
-  'Zero npm Dependencies & Pure ESM',
-  pkgJson.type === 'module' && depCount === 0,
-  `type="${String(pkgJson.type)}", total npm dependencies=${depCount}`
+  'Zero npm Dependencies, Pure ESM & v1.1.0 Version Parity',
+  pkgJson.type === 'module' && depCount === 0 && versionAligned,
+  `type="${String(pkgJson.type)}", total npm dependencies=${depCount}, package.json=${String(pkgJson.version)}, server.json=${String(serverJson.version)}, wrangler.SERVER_VERSION=${EXPECTED_VERSION}(${wranglerVersionOk})`
 );
 
 // 3. Cloudflare Workers Runtime Purity in `src/**` (Zero Node-only modules or globals)
@@ -177,19 +193,11 @@ for (const file of allTrackedFiles) {
     }
   }
 
-  // Check all 0x + 40-hex EVM addresses in src/, public/, wrangler.jsonc, docs/
-  if (
-    rel.startsWith('src/') ||
-    rel.startsWith('public/') ||
-    rel === 'wrangler.jsonc' ||
-    rel.startsWith('docs/') ||
-    rel === 'DEPLOY_AND_MONETIZE.md'
-  ) {
-    const evmMatches = content.match(/\b0x[0-9a-fA-F]{40}\b/g) || [];
-    for (const addr of evmMatches) {
-      if (!ALLOWED_EVM_ADDRESSES.has(addr.toLowerCase())) {
-        secretViolations.push(`${rel}: unexpected hardcoded EVM address ${addr}`);
-      }
+  // Check all 0x + 40-hex EVM addresses across all repository files
+  const evmMatches = content.match(/\b0x[0-9a-fA-F]{40}\b/g) || [];
+  for (const addr of evmMatches) {
+    if (!ALLOWED_EVM_ADDRESSES.has(addr.toLowerCase())) {
+      secretViolations.push(`${rel}: unexpected hardcoded EVM address ${addr}`);
     }
   }
 }
@@ -202,11 +210,16 @@ recordCheck(
     : `Violations: ${secretViolations.join('; ')}`
 );
 
-// 5. Developer Portal (`public/index.html`) Quality: Zero Emoji, Valid Manifest JSON, Config Examples Present
+// 5. Developer Portal (`public/index.html`) Quality: Zero Emoji, Valid Manifest JSON, MCP + REST x402 Docs Present
 const indexHtml = fs.readFileSync(path.join(ROOT_DIR, 'public/index.html'), 'utf8');
 const emojiMatch = indexHtml.match(/\p{Extended_Pictographic}/u);
 const hasClaudeConfig = indexHtml.includes('mcp-remote') && indexHtml.includes('mcpServers');
 const hasX402Section = indexHtml.includes('PAYMENT-REQUIRED') && indexHtml.includes('PAYMENT-SIGNATURE');
+const hasRestEndpointsDoc =
+  indexHtml.includes('/api/v1/scrub') &&
+  indexHtml.includes('/api/v1/audit-commerce') &&
+  indexHtml.includes('/api/v1/audit-solidity') &&
+  indexHtml.includes(EXPECTED_VERSION);
 const hypeWordsMatch = indexHtml.match(
   /\b(?:revolutionary|world-class|best-in-class|game-changing|unstoppable|magic|100x|moonshot)\b/i
 );
@@ -215,25 +228,31 @@ let manifestValid = false;
 try {
   const manifestObj = JSON.parse(
     fs.readFileSync(path.join(ROOT_DIR, 'public/mcp-manifest.json'), 'utf8')
-  ) as { tools?: unknown[] };
-  manifestValid = Array.isArray(manifestObj.tools) && manifestObj.tools.length === 5;
+  ) as { version?: string; tools?: unknown[]; restEndpoints?: unknown[] };
+  manifestValid =
+    manifestObj.version === EXPECTED_VERSION &&
+    Array.isArray(manifestObj.tools) &&
+    manifestObj.tools.length === 5 &&
+    Array.isArray(manifestObj.restEndpoints) &&
+    manifestObj.restEndpoints.length === 3;
 } catch {
   manifestValid = false;
 }
 
 recordCheck(
   'Developer Docs Aesthetic & Manifest Integrity',
-  !emojiMatch && !hypeWordsMatch && hasClaudeConfig && hasX42SectionCheck(hasX402Section) && manifestValid,
+  !emojiMatch &&
+    !hypeWordsMatch &&
+    hasClaudeConfig &&
+    hasX402Section &&
+    hasRestEndpointsDoc &&
+    manifestValid,
   emojiMatch
     ? `Found forbidden emoji character "${emojiMatch[0]}" in public/index.html`
     : hypeWordsMatch
       ? `Found marketing hype word "${hypeWordsMatch[0]}" in public/index.html`
-      : 'public/index.html has zero emojis, zero hype buzzwords, Claude/Cursor + x402 configs, and valid 5-tool mcp-manifest.json.'
+      : 'public/index.html (v1.1.0) has zero emojis, zero hype buzzwords, MCP + 3 REST x402 endpoint docs, and valid mcp-manifest.json.'
 );
-
-function hasX42SectionCheck(flag: boolean): boolean {
-  return flag;
-}
 
 // Print report
 console.log('=== EdgeGuard MCP Verification Gate ===');

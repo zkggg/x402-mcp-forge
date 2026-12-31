@@ -1,17 +1,45 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "name": "edgeguard-mcp",
   "displayName": "EdgeGuard MCP Server",
-  "version": "1.0.0",
-  "description": "Zero-retention deterministic PII/secret scrubbing, 22-rule Google Merchant Center & JSON-LD compliance auditing, and Trail of Bits guided Solidity static security preflight over MCP Streamable HTTP.",
+  "version": "1.1.0",
+  "description": "Zero-retention deterministic PII/secret scrubbing, 22-rule Google Merchant Center & JSON-LD compliance auditing, and Trail of Bits guided Solidity static security preflight over MCP Streamable HTTP and direct REST x402 Bazaar endpoints.",
   "protocolVersion": "2025-03-26",
   "transport": {
     "type": "streamable-http",
     "path": "/mcp"
   },
+  "restEndpoints": [
+    {
+      "path": "/api/v1/scrub",
+      "methods": ["GET", "POST"],
+      "toolName": "scrub_pii_secrets",
+      "priceUsd": "0.002000",
+      "atomicAmountUsdc": "2000",
+      "description": "Deterministic zero-retention PII and secret redaction API. Redacts PEM private keys, API tokens, JWTs, DB URIs, Luhn payment cards, IBANs, SSNs, emails, and phones into reversible placeholders with lossless re-hydration."
+    },
+    {
+      "path": "/api/v1/audit-commerce",
+      "methods": ["GET", "POST"],
+      "toolName": "audit_commerce_compliance",
+      "priceUsd": "0.005000",
+      "atomicAmountUsdc": "5000",
+      "description": "Deterministic 22-rule Google Merchant Center (GMC), Shopify storefront, and schema.org/Product JSON-LD compliance auditor. Detects price or currency mismatches, zero-price variants, footer identity gaps, and policy conflicts."
+    },
+    {
+      "path": "/api/v1/audit-solidity",
+      "methods": ["GET", "POST"],
+      "toolName": "preflight_solidity_audit",
+      "priceUsd": "0.005000",
+      "atomicAmountUsdc": "5000",
+      "description": "Deterministic Solidity smart contract static security preflight scanner guided by Trail of Bits rules and false-positive guards. Detects CEI reentrancy, unchecked calls, tx.origin auth, unsafe delegatecall, and zero-slippage swaps."
+    }
+  ],
   "billing": {
     "x402": {
       "supported": true,
+      "versions": [1, 2],
+      "bazaarDiscoveryExtension": true,
       "scheme": "exact",
       "network": "base",
       "chainId": "eip155:8453",
@@ -32,7 +60,7 @@
       "name": "server_capabilities",
       "tier": "free",
       "priceUsd": "0.000000",
-      "description": "Discover supported MCP capabilities, rate limits, x402 Base USDC parameters, and Pro subscription headers."
+      "description": "Discover supported MCP capabilities, REST x402 routes, rate limits, x402 Base USDC parameters, and Pro subscription headers."
     },
     {
       "name": "estimate_tool_cost",
@@ -43,18 +71,24 @@
     {
       "name": "scrub_pii_secrets",
       "tier": "paid",
+      "restEndpoint": "/api/v1/scrub",
+      "restPriceUsd": "0.002000",
       "priceUsdRange": "0.001000-0.005000",
       "description": "Deterministic PII/credential redaction with corporate alias resolution and lossless placeholder re-hydration."
     },
     {
       "name": "audit_commerce_compliance",
       "tier": "paid",
+      "restEndpoint": "/api/v1/audit-commerce",
+      "restPriceUsd": "0.005000",
       "priceUsdRange": "0.005000-0.010000",
       "description": "22-rule static Google Merchant Center, Shopify catalog, policy contradiction, and Product JSON-LD auditor."
     },
     {
       "name": "preflight_solidity_audit",
       "tier": "paid",
+      "restEndpoint": "/api/v1/audit-solidity",
+      "restPriceUsd": "0.005000",
       "priceUsdRange": "0.008000-0.015000",
       "description": "Comment-aware Solidity static security scanner with Trail of Bits vulnerability patterns and fp-check guards."
     }

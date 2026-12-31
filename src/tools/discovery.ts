@@ -7,6 +7,7 @@
 import type { Env, McpToolDefinition } from '../types.ts';
 import {
   REGISTERED_TOOL_NAMES,
+  REST_X402_ENDPOINTS,
   STATIC_PRICING_SCHEDULE,
   quoteToolInvocation,
   resolvePaymentNetworkConfig,
@@ -16,7 +17,7 @@ import { ToolParamsError } from './errors.ts';
 export const SERVER_CAPABILITIES_TOOL: McpToolDefinition = {
   name: 'server_capabilities',
   description:
-    'Free discovery tool returning EdgeGuard MCP server capabilities, supported MCP protocol version, deterministic tool catalog, x402 Base USDC payment configuration, Polar.sh Pro API key bypass headers, and rate-limit policy.',
+    'Free discovery tool returning EdgeGuard MCP server capabilities, supported MCP protocol version, deterministic tool catalog, direct REST x402 Bazaar endpoints, x402 Base USDC payment configuration, Polar.sh Pro API key bypass headers, and rate-limit policy.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -92,7 +93,7 @@ export function runServerCapabilities(
   const output: Record<string, unknown> = {
     server: {
       name: env.SERVER_NAME || 'edgeguard-mcp',
-      version: env.SERVER_VERSION || '1.0.0',
+      version: env.SERVER_VERSION || '1.1.0',
       runtime: 'Cloudflare Workers (Zero-Dependency Pure ESM)',
       mcpProtocolVersion: '2025-03-26',
       zeroUpstreamDataLeakGuarantee: true,
@@ -101,6 +102,8 @@ export function runServerCapabilities(
     billingRails: {
       x402Micropayments: {
         supported: true,
+        versions: [1, 2],
+        bazaarDiscoveryExtension: true,
         scheme: 'exact',
         network: net.network,
         chainId: net.chainId,
@@ -124,20 +127,28 @@ export function runServerCapabilities(
       requestsPerMinute: rateLimitRpm,
       windowSeconds: 60,
     },
+    restEndpoints: REST_X402_ENDPOINTS.map((ep) => ({
+      path: ep.path,
+      methods: ep.methods,
+      toolName: ep.toolName,
+      priceUsd: ep.priceUsd,
+      atomicAmountUsdc: ep.atomicAmountUsdc,
+      description: ep.description,
+    })),
     pricingSchedule: STATIC_PRICING_SCHEDULE,
   };
 
   if (args.includeExamples === true) {
     output.handshakeExamples = {
       x402Flow: [
-        '1. Send POST /mcp with JSON-RPC tools/call for a paid tool.',
-        '2. Receive HTTP 402 with Base64 JSON in PAYMENT-REQUIRED header and error.data.accepts[0].',
-        '3. Sign EIP-3009 USDC authorization for accepts[0].maxAmountRequired to accepts[0].payTo.',
-        '4. Retry POST /mcp with PAYMENT-SIGNATURE (or X-PAYMENT) header set to Base64 JSON payload.',
+        '1. Send POST /mcp (or POST/GET /api/v1/scrub | /api/v1/audit-commerce | /api/v1/audit-solidity).',
+        '2. Receive HTTP 402 with Base64 JSON in PAYMENT-REQUIRED header and x402 accepts[0].',
+        '3. Sign EIP-3009 USDC authorization for accepts[0].amount / maxAmountRequired to accepts[0].payTo.',
+        '4. Retry request with PAYMENT-SIGNATURE (x402 v2) or X-PAYMENT (x402 v1) header set to Base64 JSON payload.',
         '5. Receive HTTP 200 tool result plus PAYMENT-RESPONSE settlement receipt header.',
       ],
       proApiKeyFlow: [
-        'Attach header "Authorization: Bearer <YOUR_POLAR_PRO_KEY>" to POST /mcp to bypass HTTP 402 per-call micropayments.',
+        'Attach header "Authorization: Bearer <YOUR_POLAR_PRO_KEY>" to POST /mcp or /api/v1/* to bypass HTTP 402 per-call micropayments.',
       ],
     };
   }

@@ -111,6 +111,7 @@ export interface X402AcceptOption {
   network: string;
   chainId: string;
   maxAmountRequired: string;
+  amount?: string;
   resource: string;
   description: string;
   mimeType: string;
@@ -134,10 +135,63 @@ export interface X402PaymentRequirements {
   polarSubscribeUrl?: string;
 }
 
+export interface X402V2ResourceInfo {
+  url: string;
+  description: string;
+  mimeType: string;
+  serviceName?: string;
+  tags?: string[];
+}
+
+export interface X402V2AcceptOption {
+  scheme: 'exact';
+  network: string;
+  amount: string;
+  asset: string;
+  payTo: string;
+  maxTimeoutSeconds: number;
+  extra: {
+    name: string;
+    version: string;
+  };
+}
+
+export interface X402BazaarExtension {
+  info: {
+    input: Record<string, unknown>;
+    output?: {
+      type: string;
+      example?: unknown;
+    };
+  };
+  schema: Record<string, unknown>;
+}
+
+export interface X402V2PaymentRequired {
+  x402Version: 2;
+  error?: string;
+  resource: X402V2ResourceInfo;
+  accepts: X402V2AcceptOption[];
+  extensions?: {
+    bazaar?: X402BazaarExtension;
+    [key: string]: unknown;
+  };
+}
+
 export interface X402ClientPayload {
   x402Version: number;
-  scheme: string;
-  network: string;
+  scheme?: string;
+  network?: string;
+  resource?: Record<string, unknown>;
+  accepted?: {
+    scheme?: string;
+    network?: string;
+    amount?: string;
+    asset?: string;
+    payTo?: string;
+    maxTimeoutSeconds?: number;
+    extra?: Record<string, unknown>;
+  };
   payload: {
     signature: string;
     authorization: {
@@ -150,6 +204,7 @@ export interface X402ClientPayload {
       asset?: string;
     };
   };
+  extensions?: Record<string, unknown>;
 }
 
 export interface VerifyPaymentResult {

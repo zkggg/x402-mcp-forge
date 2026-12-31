@@ -8,11 +8,12 @@ Ready-to-submit listing copy, tags, transport configuration, and monetization fi
 
 - **Server Name**: `EdgeGuard MCP`
 - **Slug / Package ID**: `edgeguard-mcp`
-- **Version**: `1.0.0`
+- **Version**: `1.1.0`
 - **Primary Categories**: `Security`, `Developer Tools`, `E-Commerce & SEO`, `Web3 / Smart Contracts`
-- **Tags**: `mcp`, `streamable-http`, `x402`, `usdc`, `dlp`, `pii-redaction`, `secret-scanning`, `google-merchant-center`, `shopify`, `json-ld`, `solidity`, `static-analysis`, `cloudflare-workers`
-- **Transport Protocol**: MCP Streamable HTTP (`2025-03-26`, backward-compatible with `2024-11-05` and `2025-06-18`)
+- **Tags**: `mcp`, `streamable-http`, `x402`, `x402-bazaar`, `usdc`, `dlp`, `pii-redaction`, `secret-scanning`, `google-merchant-center`, `shopify`, `json-ld`, `solidity`, `static-analysis`, `cloudflare-workers`
+- **Transport Protocol**: MCP Streamable HTTP (`2025-03-26`, backward-compatible with `2024-11-05` and `2025-06-18`) + Direct REST x402 Bazaar (`POST/GET /api/v1/*`)
 - **Remote MCP Endpoint**: `https://edgeguard-mcp.zkg699513.workers.dev/mcp`
+- **Direct REST x402 Endpoints**: `/api/v1/scrub` (`$0.002`), `/api/v1/audit-commerce` (`$0.005`), `/api/v1/audit-solidity` (`$0.005`)
 - **Discovery Manifest**: `https://edgeguard-mcp.zkg699513.workers.dev/.well-known/mcp.json`
 - **Short Tagline (<= 120 chars)**:
   `Deterministic PII/secret scrubbing, 22-rule GMC/Shopify JSON-LD compliance auditing, and Solidity static preflight.`

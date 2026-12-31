@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EdgeGuard MCP Server — Deterministic Security &amp; Commerce Compliance over MCP + x402</title>
-  <meta name="description" content="Zero-retention deterministic PII/secret scrubbing, 22-rule Google Merchant Center &amp; JSON-LD static auditing, and Solidity security preflight over MCP Streamable HTTP (2025-03-26) with x402 Base USDC micropayments." />
+  <meta name="description" content="Zero-retention deterministic PII/secret scrubbing, 22-rule Google Merchant Center &amp; JSON-LD static auditing, and Solidity security preflight over MCP Streamable HTTP (2025-03-26) and direct REST x402 Bazaar endpoints." />
   <style>
     :root {
       --bg: #0b0d10;
@@ -239,17 +239,18 @@
 <body>
   <div class="container">
     <header>
-      <div class="eyebrow">MCP Streamable HTTP 2025-03-26 | x402 Base USDC | Polar.sh Pro Key</div>
+      <div class="eyebrow">MCP Streamable HTTP 2025-03-26 | REST x402 Bazaar v1/v2 | Polar.sh Pro Key</div>
       <h1>EdgeGuard MCP Server</h1>
       <p class="subtitle">
         Deterministic, stateless security and e-commerce compliance tools running inside Cloudflare Workers V8 isolates.
-        Zero external LLM forwarding, zero server-side payload storage, sub-20ms deterministic execution.
+        Zero external LLM forwarding, zero server-side payload storage, sub-20ms deterministic execution over MCP and direct REST x402 endpoints.
       </p>
       <div class="meta-bar">
-        <span>Endpoint: <strong id="live-endpoint">/mcp</strong></span>
+        <span>MCP Endpoint: <strong id="live-endpoint">/mcp</strong></span>
+        <span>REST x402 Base: <strong id="live-rest-endpoint">/api/v1/*</strong></span>
         <span>Manifest: <strong><a href="/.well-known/mcp.json">/.well-known/mcp.json</a></strong></span>
         <span>Settlement Asset: <strong>Base Mainnet USDC (0x833589...A02913)</strong></span>
-        <span>Version: <strong>1.0.0</strong></span>
+        <span>Version: <strong>1.1.0</strong></span>
       </div>
     </header>
 
@@ -261,7 +262,7 @@
             <span class="card-title">scrub_pii_secrets</span>
             <span class="badge badge-paid">$0.001 - $0.005 USDC</span>
           </div>
-          <p>Deterministic PII and secret redaction with lossless placeholder re-hydration.</p>
+          <p>Deterministic PII and secret redaction with lossless placeholder re-hydration. Also served via <code>POST/GET /api/v1/scrub</code> ($0.002 flat).</p>
           <ul>
             <li>PEM private keys, DB URIs, JWTs, OpenAI/Anthropic/AWS/GitHub/Stripe tokens</li>
             <li>Checksum-verified Luhn payment cards, Mod-97 IBANs, US SSNs, GB 11643 IDs</li>
@@ -275,7 +276,7 @@
             <span class="card-title">audit_commerce_compliance</span>
             <span class="badge badge-paid">$0.005 - $0.010 USDC</span>
           </div>
-          <p>22-rule static Google Merchant Center (GMC), Shopify, and JSON-LD compliance auditor.</p>
+          <p>22-rule static Google Merchant Center (GMC), Shopify, and JSON-LD compliance auditor. Also served via <code>POST/GET /api/v1/audit-commerce</code> ($0.005 flat).</p>
           <ul>
             <li><code>schema.org/Product</code> JSON-LD vs. visible HTML price and currency parity</li>
             <li>Shopify <code>/products.json</code> sweep for $0 variants and &gt;=50% inflated markdowns</li>
@@ -287,9 +288,9 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">preflight_solidity_audit</span>
-            <span class="badge badge-paid">$0.008 - $0.015 USDC</span>
+            <span class="badge badge-paid">$0.005 - $0.015 USDC</span>
           </div>
-          <p>Comment-aware Solidity static security scanner guided by Trail of Bits rules and fp-check guards.</p>
+          <p>Comment-aware Solidity static security scanner guided by Trail of Bits rules and fp-check guards. Also served via <code>POST/GET /api/v1/audit-solidity</code> ($0.005 flat).</p>
           <ul>
             <li>CEI reentrancy detection with <code>nonReentrant</code> modifier awareness (<code>TOB-SOL-001</code>)</li>
             <li>Unchecked low-level call/send return values (<code>TOB-SOL-002</code>) and <code>tx.origin</code> auth</li>
@@ -300,12 +301,66 @@
       </div>
 
       <p style="margin-top: 14px; color: var(--muted); font-size: 13.5px;">
-        Free Discovery Tools: <code>server_capabilities</code> ($0.00) and <code>estimate_tool_cost</code> ($0.00) are always unauthenticated so MCP clients and autonomous agents can inspect capabilities and quote exact atomic USDC prices prior to execution.
+        Free Discovery Tools: <code>server_capabilities</code> ($0.00) and <code>estimate_tool_cost</code> ($0.00) are always unauthenticated on <code>POST /mcp</code> so MCP clients and autonomous agents can inspect capabilities and quote exact atomic USDC prices prior to execution.
       </p>
     </section>
 
     <section>
-      <h2>x402 Base USDC &amp; Polar.sh Pro Pricing Schedule</h2>
+      <h2>Direct REST x402 Endpoints (Coinbase CDP Bazaar Compatible)</h2>
+      <p style="color: var(--muted); font-size: 13.5px;">
+        For HTTP-native autonomous agents, <code>@x402/fetch</code> buyers, and Coinbase CDP x402 Bazaar indexers, EdgeGuard exposes direct <code>POST</code> and <code>GET</code> REST routes. Unauthenticated probes (including empty-body <code>POST</code> or bare <code>GET</code> requests) return <code>HTTP 402 Payment Required</code> with a Base64-encoded x402 v2 <code>PAYMENT-REQUIRED</code> header (including <code>extensions.bazaar</code> Draft 2020-12 discovery schema) and an x402 v1 JSON body.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>REST Route</th>
+            <th>Methods</th>
+            <th>Backing Engine</th>
+            <th>Flat Price (USD)</th>
+            <th>Base USDC Atomic (6 dec)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">/api/v1/scrub</td>
+            <td class="mono">POST, GET</td>
+            <td class="mono">scrub_pii_secrets</td>
+            <td class="mono">$0.002000</td>
+            <td class="mono">2000</td>
+          </tr>
+          <tr>
+            <td class="mono">/api/v1/audit-commerce</td>
+            <td class="mono">POST, GET</td>
+            <td class="mono">audit_commerce_compliance</td>
+            <td class="mono">$0.005000</td>
+            <td class="mono">5000</td>
+          </tr>
+          <tr>
+            <td class="mono">/api/v1/audit-solidity</td>
+            <td class="mono">POST, GET</td>
+            <td class="mono">preflight_solidity_audit</td>
+            <td class="mono">$0.005000</td>
+            <td class="mono">5000</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="code-header">
+        <h3>Direct REST x402 Probe &amp; Paid Invocation</h3>
+        <button class="btn" type="button" data-copy="cfg-rest-x402">Copy cURL</button>
+      </div>
+      <pre><code id="cfg-rest-x402"># 1. Probe REST endpoint without payment -> returns HTTP 402 + Base64 PAYMENT-REQUIRED (x402 v2 + Bazaar schema)
+curl -i -X POST ORIGIN_PLACEHOLDER/api/v1/scrub
+
+# 2. Execute with x402 PAYMENT-SIGNATURE (or X-PAYMENT) OR Polar.sh Pro Bearer API Key:
+curl -i -X POST ORIGIN_PLACEHOLDER/api/v1/scrub \
+  -H "Content-Type: application/json" \
+  -H "PAYMENT-SIGNATURE: BASE64_SIGNED_EIP3009_PAYLOAD" \
+  -d '{"mode":"scrub","text":"Contact billing@acme.example or +1-415-555-0199"}'</code></pre>
+    </section>
+
+    <section>
+      <h2>MCP Streamable HTTP Pricing Schedule (POST /mcp)</h2>
       <table>
         <thead>
           <tr>
@@ -340,42 +395,49 @@
           </tr>
           <tr>
             <td class="mono">scrub_pii_secrets</td>
-            <td><code>mode = "scrub"</code>, &lt;= 8,000 chars</td>
+            <td><code>mode = "scrub"</code>, &lt;= 8,000 chars (or REST <code>/api/v1/scrub</code>)</td>
             <td class="mono">$0.002000</td>
             <td class="mono">2000</td>
             <td>Bypassed (0 USDC)</td>
           </tr>
           <tr>
             <td class="mono">scrub_pii_secrets</td>
-            <td><code>mode = "scrub"</code>, 8,001 - 200,000 chars</td>
+            <td><code>mode = "scrub"</code>, 8,001 - 200,000 chars (MCP)</td>
             <td class="mono">$0.005000</td>
             <td class="mono">5000</td>
             <td>Bypassed (0 USDC)</td>
           </tr>
           <tr>
             <td class="mono">audit_commerce_compliance</td>
-            <td>Single HTML + JSON-LD payload</td>
+            <td>Single HTML + JSON-LD (or REST <code>/api/v1/audit-commerce</code>)</td>
             <td class="mono">$0.005000</td>
             <td class="mono">5000</td>
             <td>Bypassed (0 USDC)</td>
           </tr>
           <tr>
             <td class="mono">audit_commerce_compliance</td>
-            <td>Multi-page bundle (<code>policyPages</code> or <code>productsJson</code>)</td>
+            <td>Multi-page bundle (<code>policyPages</code> or <code>productsJson</code> on MCP)</td>
             <td class="mono">$0.010000</td>
             <td class="mono">10000</td>
             <td>Bypassed (0 USDC)</td>
           </tr>
           <tr>
             <td class="mono">preflight_solidity_audit</td>
-            <td>Standard contract (&lt;= 400 lines)</td>
+            <td>Direct REST <code>/api/v1/audit-solidity</code></td>
+            <td class="mono">$0.005000</td>
+            <td class="mono">5000</td>
+            <td>Bypassed (0 USDC)</td>
+          </tr>
+          <tr>
+            <td class="mono">preflight_solidity_audit</td>
+            <td>Standard contract (&lt;= 400 lines on MCP)</td>
             <td class="mono">$0.008000</td>
             <td class="mono">8000</td>
             <td>Bypassed (0 USDC)</td>
           </tr>
           <tr>
             <td class="mono">preflight_solidity_audit</td>
-            <td>Complex module (401 - 4,000 lines)</td>
+            <td>Complex module (401 - 4,000 lines on MCP)</td>
             <td class="mono">$0.015000</td>
             <td class="mono">15000</td>
             <td>Bypassed (0 USDC)</td>
@@ -428,47 +490,51 @@
       </div>
 
       <div class="code-header">
-        <h3>Autonomous x402 Payment Handshake (No Account or API Key Required)</h3>
+        <h3>Autonomous MCP x402 Payment Handshake (No Account or API Key Required)</h3>
         <button class="btn" type="button" data-copy="cfg-x402">Copy cURL</button>
       </div>
       <pre><code id="cfg-x402"># Step 1: Call paid tool without credentials -> receives HTTP 402 + PAYMENT-REQUIRED header
 curl -i -X POST MCP_ENDPOINT_PLACEHOLDER \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"scrub_pii_secrets","arguments":{"text":"Key sk-live-1234567890abcdefghij"}}}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"scrub_pii_secrets","arguments":{"text":"Contact alice@acme.example"}}}'
 
 # Step 2: Sign EIP-3009 USDC authorization for accepts[0].maxAmountRequired on Base (eip155:8453)
 # and retry with PAYMENT-SIGNATURE (x402 v2) or X-PAYMENT (x402 v1) header:
 curl -i -X POST MCP_ENDPOINT_PLACEHOLDER \
   -H "Content-Type: application/json" \
   -H "PAYMENT-SIGNATURE: BASE64_SIGNED_EIP3009_PAYLOAD" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"scrub_pii_secrets","arguments":{"text":"Key sk-live-1234567890abcdefghij"}}}'</code></pre>
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"scrub_pii_secrets","arguments":{"text":"Contact alice@acme.example"}}}'</code></pre>
     </section>
 
     <section>
       <h2>Live Endpoint Verification Console</h2>
       <p style="color: var(--muted); font-size: 13.5px;">
-        Execute a live JSON-RPC 2.0 request against this Worker instance to inspect tool schemas, cost quotes, or HTTP 402 x402 challenge headers.
+        Execute a live request against this Worker instance to inspect MCP tool schemas, cost quotes, or REST / MCP HTTP 402 x402 challenge headers.
       </p>
       <div class="probe-bar">
-        <button class="btn" type="button" id="btn-probe-list">POST tools/list (Free)</button>
-        <button class="btn" type="button" id="btn-probe-quote">POST estimate_tool_cost (Free)</button>
-        <button class="btn" type="button" id="btn-probe-402">POST scrub_pii_secrets (Inspect HTTP 402)</button>
+        <button class="btn" type="button" id="btn-probe-list">POST /mcp tools/list (Free)</button>
+        <button class="btn" type="button" id="btn-probe-quote">POST /mcp estimate_tool_cost (Free)</button>
+        <button class="btn" type="button" id="btn-probe-402">POST /mcp scrub_pii_secrets (HTTP 402)</button>
+        <button class="btn" type="button" id="btn-probe-rest">GET /api/v1/scrub (REST Bazaar 402)</button>
       </div>
-      <pre><code id="probe-output">Click any request button above to query /mcp.</code></pre>
+      <pre><code id="probe-output">Click any request button above to query /mcp or /api/v1/scrub.</code></pre>
     </section>
 
     <footer>
-      <span>EdgeGuard MCP Server v1.0.0 — Pure TypeScript / Cloudflare Workers</span>
-      <span>Protocols: <a href="https://modelcontextprotocol.io/specification/2025-03-26/basic/transports">MCP 2025-03-26</a> | <a href="https://x402.org">x402 Payment Standard</a></span>
+      <span>EdgeGuard MCP Server v1.1.0 — Pure TypeScript / Cloudflare Workers</span>
+      <span>Protocols: <a href="https://modelcontextprotocol.io/specification/2025-03-26/basic/transports">MCP 2025-03-26</a> | <a href="https://x402.org">x402 Payment Standard (v1 + v2 Bazaar)</a></span>
     </footer>
   </div>
 
   <script>
     (function () {
-      var endpoint = window.location.origin + '/mcp';
+      var origin = window.location.origin;
+      var endpoint = origin + '/mcp';
       var liveEl = document.getElementById('live-endpoint');
       if (liveEl) liveEl.textContent = endpoint;
+      var liveRestEl = document.getElementById('live-rest-endpoint');
+      if (liveRestEl) liveRestEl.textContent = origin + '/api/v1/*';
 
       ['cfg-cursor', 'cfg-claude', 'cfg-x402'].forEach(function (id) {
         var el = document.getElementById(id);
@@ -476,6 +542,11 @@ curl -i -X POST MCP_ENDPOINT_PLACEHOLDER \
           el.textContent = el.textContent.replace(/MCP_ENDPOINT_PLACEHOLDER/g, endpoint);
         }
       });
+
+      var restCfgEl = document.getElementById('cfg-rest-x402');
+      if (restCfgEl) {
+        restCfgEl.textContent = restCfgEl.textContent.replace(/ORIGIN_PLACEHOLDER/g, origin);
+      }
 
       document.querySelectorAll('[data-copy]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -541,8 +612,26 @@ curl -i -X POST MCP_ENDPOINT_PLACEHOLDER \
           method: 'tools/call',
           params: {
             name: 'scrub_pii_secrets',
-            arguments: { text: 'Contact alice@example.com with token ghp_1234567890abcdefghijklmnop' }
+            arguments: { text: 'Contact alice@example.com or +1-415-555-0199' }
           }
+        });
+      });
+
+      var bRest = document.getElementById('btn-probe-rest');
+      if (bRest) bRest.addEventListener('click', function () {
+        if (!outEl) return;
+        outEl.textContent = 'Sending GET ' + origin + '/api/v1/scrub ...';
+        fetch('/api/v1/scrub', { method: 'GET' }).then(function (res) {
+          var paymentReq = res.headers.get('payment-required');
+          return res.json().then(function (body) {
+            var headerNote = 'HTTP ' + res.status;
+            if (paymentReq) {
+              headerNote += '\nPAYMENT-REQUIRED (x402 v2 Base64): ' + paymentReq.slice(0, 88) + '...';
+            }
+            outEl.textContent = headerNote + '\n\n' + JSON.stringify(body, null, 2);
+          });
+        }).catch(function (err) {
+          outEl.textContent = 'Request error: ' + String(err);
         });
       });
     })();

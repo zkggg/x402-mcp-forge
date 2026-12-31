@@ -25,7 +25,7 @@ async function makeTestEnv(overrides?: Partial<Env>): Promise<Env> {
   const proKeyHash = await sha256Hex(TEST_PRO_KEY);
   return {
     SERVER_NAME: 'edgeguard-mcp',
-    SERVER_VERSION: '1.0.0',
+    SERVER_VERSION: '1.1.0',
     X402_NETWORK: 'base',
     X402_CHAIN_ID: 'eip155:8453',
     X402_USDC_CONTRACT: BASE_USDC,

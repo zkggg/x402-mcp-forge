@@ -583,7 +583,11 @@ export class HttpFacilitatorVerifier implements PaymentVerifier {
     try {
       res = await this.fetchImpl(`${this.facilitatorBaseUrl}/verify`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'User-Agent': 'EdgeGuard-MCP/1.1.1',
+        },
         body: JSON.stringify(requestBody),
       });
     } catch (err) {
@@ -636,7 +640,11 @@ export class HttpFacilitatorVerifier implements PaymentVerifier {
     try {
       res = await this.fetchImpl(`${this.facilitatorBaseUrl}/settle`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'User-Agent': 'EdgeGuard-MCP/1.1.1',
+        },
         body: JSON.stringify(requestBody),
       });
     } catch (err) {
